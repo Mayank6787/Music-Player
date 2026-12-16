@@ -1,32 +1,42 @@
+"use server";
+
 import { Song } from "@/types";
 import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
 
 const getSongsByUserId = async (): Promise<Song[]> => {
-
+  const cookieStore = await cookies();
   const supabase = createServerComponentClient({
-    cookies: cookies
-  })
+    cookies: cookies as unknown as () => ReturnType<typeof cookies>,
+  });
 
-  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
-
+  const {
+    data: { session },
+    error: sessionError,
+  } = await supabase.auth.getSession();
 
   if (sessionError) {
-    console.log(sessionError.message)
+    console.error("getSongsByUserId session error:", sessionError.message);
+    return [];
   }
 
+  const userId = session?.user?.id;
+  if (!userId) {
+    return [];
+  }
 
   const { data, error } = await supabase
-    .from('songs')
-    .select('*')
-    .eq('user_id', sessionData.session?.user.id)
-    .order('created_at', { ascending: false })
+    .from("songs")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
 
   if (error) {
-    console.log(error.message)
+    console.error("getSongsByUserId query error:", error.message);
+    return [];
   }
-  return (data as any) || [];
 
-}
+  return (data as Song[]) || [];
+};
 
-export default getSongsByUserId; 
+export default getSongsByUserId;

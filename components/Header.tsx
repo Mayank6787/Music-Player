@@ -40,57 +40,59 @@ const Header: React.FC<HeaderProps> = ({ children, className }) => {
   return (
     <div
       className={twMerge(
-        `h-fit bg-gradient-to-b from-emerald-800
-    p-6  `,
+        `h-fit bg-gradient-to-b from-emerald-800 p-6`,
         className
       )}
     >
       <div className="w-full mb-4 flex items-center justify-between">
-        <div
-          className="hidden
-        md:flex gap-x-2 items-center"
-        >
+        <div className="hidden md:flex gap-x-2 items-center">
           <button
+            type="button"
             className="rounded-full bg-black flex items-center justify-center hover:opacity-75 transition"
             onClick={() => router.back()}
+            aria-label="Go back"
           >
             <RxCaretLeft size={35} className="text-white" />
           </button>
           <button
+            type="button"
             className="rounded-full bg-black flex items-center justify-center hover:opacity-75 transition"
             onClick={() => router.forward()}
+            aria-label="Go forward"
           >
             <RxCaretRight size={35} className="text-white" />
           </button>
         </div>
+
         <div className="flex md:hidden gap-x-2 items-center">
           <button
-            className="
-            rounded-full p-2 bg-white flex items-center justify-center hover:opacity-75
-            transition 
-          "
+            type="button"
+            onClick={() => router.push("/")}
+            className="rounded-full p-2 bg-white flex items-center justify-center hover:opacity-75 transition"
+            aria-label="Home"
           >
-            <HiHome size={20} className="text-black " />
+            <HiHome size={20} className="text-black" />
           </button>
           <button
-            className="
-            rounded-full p-2 bg-white flex items-center justify-center hover:opacity-75
-            transition 
-          "
+            type="button"
+            onClick={() => router.push("/search")}
+            className="rounded-full p-2 bg-white flex items-center justify-center hover:opacity-75 transition"
+            aria-label="Search"
           >
-            <BiSearch size={20} className="text-black " />
+            <BiSearch size={20} className="text-black" />
           </button>
         </div>
 
-        <div className="flex justify-between items-center gap-x-4 ">
+        <div className="flex justify-between items-center gap-x-4">
           {user ? (
-            <div className="flex gap-x-4 items-center">
+            <div className="flex gap-x-3 items-center">
               <Button onClick={handleLogout} className="bg-white px-6 py-2">
                 Logout
               </Button>
               <Button
-                onClick={() => router.push("/account")}
-                className="bg-white"
+                onClick={() => router.push("/liked")}
+                className="bg-white px-3 py-3"
+                aria-label="Profile and liked songs"
               >
                 <FaUserAlt />
               </Button>
@@ -100,8 +102,7 @@ const Header: React.FC<HeaderProps> = ({ children, className }) => {
               <div>
                 <Button
                   onClick={authModal.onOpen}
-                  className="
-              bg-transparent text-neutral-300 font-medium"
+                  className="bg-transparent text-neutral-300 font-medium"
                 >
                   Sign up
                 </Button>
@@ -109,9 +110,7 @@ const Header: React.FC<HeaderProps> = ({ children, className }) => {
               <div>
                 <Button
                   onClick={authModal.onOpen}
-                  className="
-                bg-white
-              px-6 py-2"
+                  className="bg-white px-6 py-2"
                 >
                   Log in
                 </Button>

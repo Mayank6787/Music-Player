@@ -10,12 +10,12 @@ import Slider from "./Slider";
 import usePlayer from "@/hooks/usePlayer";
 import { useEffect, useState } from "react";
 import useSound from "use-sound";
-import { format } from "path";
 
 interface PlayerContentProps {
   song: Song;
   songUrl: string;
 }
+
 const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
   const player = usePlayer();
   const [volume, setVolume] = useState(1);
@@ -53,7 +53,7 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
   };
 
   const [play, { pause, sound }] = useSound(songUrl, {
-    volume: volume,
+    volume,
     onplay: () => setIsPlaying(true),
     onend: () => {
       setIsPlaying(false);
@@ -80,11 +80,7 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
   };
 
   const toggleMute = () => {
-    if (volume === 0) {
-      setVolume(1);
-    } else {
-      setVolume(0);
-    }
+    setVolume((prev) => (prev === 0 ? 1 : 0));
   };
 
   return (
@@ -96,24 +92,16 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
         </div>
       </div>
 
-      <div
-        className="flex md:hidden
-       col-auto w-full justify-end items-center"
-      >
+      <div className="flex md:hidden col-auto w-full justify-end items-center">
         <div
           onClick={handlePlay}
-          className="
-        h-10 w-10 flex items-center justify-center rounded-full bg-white p-1 cursor-pointer"
+          className="h-10 w-10 flex items-center justify-center rounded-full bg-white p-1 cursor-pointer"
         >
           <Icon size={30} className="text-black" />
         </div>
       </div>
 
-      <div
-        className="
-      hidden h-full md:flex justify-center items-center w-full max-w-[722px] gap-x-7
-      "
-      >
+      <div className="hidden h-full md:flex justify-center items-center w-full max-w-[722px] gap-x-7">
         <AiFillStepBackward
           onClick={onPlayPrevious}
           size={30}
@@ -121,32 +109,22 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
         />
         <div
           onClick={handlePlay}
-          className=" 
-          flex 
-          items-center 
-          justify-center 
-          h-10 
-          w-10 
-          cursor-pointer 
-          rounded-full 
-          bg-white 
-          p-1"
+          className="flex items-center justify-center h-10 w-10 cursor-pointer rounded-full bg-white p-1"
         >
           <Icon size={30} className="text-black" />
         </div>
         <AiFillStepForward
           onClick={onPlayNext}
           size={30}
-          className="text-neutral-400 cursor-pointer hover:text-white transition
-        "
+          className="text-neutral-400 cursor-pointer hover:text-white transition"
         />
       </div>
 
-      <div className="hidden md:flex w-full justify-end pr-2 ">
+      <div className="hidden md:flex w-full justify-end pr-2">
         <div className="flex items-center gap-x-2 w-[120px]">
           <VolumeIcon
             onClick={toggleMute}
-            className="cursor-pointer "
+            className="cursor-pointer text-white"
             size={27}
           />
           <Slider value={volume} onChange={(value) => setVolume(value)} />
