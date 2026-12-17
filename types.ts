@@ -10,6 +10,14 @@ export interface Song{
   image_path:string;
 }
 
+export interface Playlist {
+  id: string;
+  user_id: string;
+  name: string;
+  image_path?: string | null;
+  created_at: string;
+}
+
 export interface UserDetails {
   id:string;
   first_name: string; 

@@ -22,11 +22,12 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
   const player = usePlayer();
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+
+  const queue = useQueue();
 
   const Icon = isPlaying ? BsPauseFill : BsPlayFill;
   const VolumeIcon = volume === 0 ? HiSpeakerXMark : HiSpeakerWave;
-
-  const queue = useQueue();
 
   const toggleQueue = () => {
     if (queue.isQueueOpen) {
@@ -62,6 +63,7 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
 
     const currentIndex = player.ids.findIndex((id) => id === player.activeId);
     const previousSong = player.ids[currentIndex - 1];
+
     if (!previousSong) {
       return player.setId(player.ids[player.ids.length - 1]);
     }
@@ -69,7 +71,7 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
     player.setId(previousSong);
   };
 
-  const [play, { pause, sound }] = useSound(songUrl, {
+  const [play, { pause, sound, duration }] = useSound(songUrl, {
     volume,
     onplay: () => setIsPlaying(true),
     onend: () => {
@@ -80,6 +82,8 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
     format: ["mp3"],
   });
 
+  const totalSeconds = duration ? duration / 1000 : 0;
+
   useEffect(() => {
     sound?.play();
 
@@ -87,6 +91,19 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
       sound?.unload();
     };
   }, [sound]);
+
+  useEffect(() => {
+    if (!sound || !isPlaying) return;
+
+    const interval = setInterval(() => {
+      const seek = sound.seek();
+      if (typeof seek === "number") {
+        setCurrentTime(seek);
+      }
+    }, 500);
+
+    return () => clearInterval(interval);
+  }, [sound, isPlaying]);
 
   const handlePlay = () => {
     if (!isPlaying) {
@@ -96,11 +113,24 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
     }
   };
 
+  const handleSeek = (value: number) => {
+    setCurrentTime(value);
+    sound?.seek(value);
+  };
+
   const toggleMute = () => {
     setVolume((prev) => (prev === 0 ? 1 : 0));
   };
 
-  return (
+  const formatTime = (secs: number) => {
+    if (!secs || Number.isNaN(secs)) return "0:00";
+    const mins = Math.floor(secs / 60);
+    const rem = Math.floor(secs % 60);
+    return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
+  };
+
+
+return (
     <div className="grid grid-cols-2 md:grid-cols-3 h-full">
       <div className="flex w-full justify-start">
         <div className="flex items-center gap-x-4">
@@ -118,34 +148,53 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
         </div>
       </div>
 
-      <div className="hidden h-full md:flex justify-center items-center w-full max-w-[722px] gap-x-7">
-        <AiFillStepBackward
-          onClick={onPlayPrevious}
-          size={30}
-          className="text-neutral-400 cursor-pointer hover:text-white transition"
-        />
-        <div
-          onClick={handlePlay}
-          className="flex items-center justify-center h-10 w-10 cursor-pointer rounded-full bg-white p-1"
-        >
-          <Icon size={30} className="text-black" />
+      <div className="hidden h-full md:flex flex-col justify-center items-center w-full max-w-[722px] gap-y-1.5">
+        <div className="flex items-center justify-center gap-x-7">
+          <AiFillStepBackward
+            onClick={onPlayPrevious}
+            size={30}
+            className="text-neutral-400 cursor-pointer hover:text-white transition"
+          />
+          <div
+            onClick={handlePlay}
+            className="flex items-center justify-center h-10 w-10 cursor-pointer rounded-full bg-white p-1"
+          >
+            <Icon size={30} className="text-black" />
+          </div>
+          <AiFillStepForward
+            onClick={onPlayNext}
+            size={30}
+            className="text-neutral-400 cursor-pointer hover:text-white transition"
+          />
         </div>
-        <AiFillStepForward
-          onClick={onPlayNext}
-          size={30}
-          className="text-neutral-400 cursor-pointer hover:text-white transition"
-        />
+
+        <div className="flex items-center gap-x-2 w-full px-2">
+          <span className="text-[11px] text-neutral-400 w-9 text-right tabular-nums">
+            {formatTime(currentTime)}
+          </span>
+          <Slider
+            value={currentTime}
+            max={totalSeconds || 1}
+            step={0.1}
+            onChange={handleSeek}
+          />
+          <span className="text-[11px] text-neutral-400 w-9 tabular-nums">
+            {formatTime(totalSeconds)}
+          </span>
+        </div>
       </div>
 
       <div className="hidden md:flex w-full justify-end pr-2">
-        <div className="flex items-center gap-x-2 w-[120px]">
+        <div className="flex items-center gap-x-2 w-[150px]">
           <button
             type="button"
             onClick={toggleQueue}
             title="Queue"
             aria-label="Toggle queue"
-            className={`relative transition ${
-              queue.isQueueOpen ? "text-green-500" : "text-neutral-400 hover:text-white"
+            className={`relative shrink-0 transition ${
+              queue.isQueueOpen
+                ? "text-green-500"
+                : "text-neutral-400 hover:text-white"
             }`}
           >
             <MdQueueMusic size={22} />
@@ -157,7 +206,7 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
           </button>
           <VolumeIcon
             onClick={toggleMute}
-            className="cursor-pointer text-white"
+            className="cursor-pointer text-white shrink-0"
             size={27}
           />
           <Slider value={volume} onChange={(value) => setVolume(value)} />

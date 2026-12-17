@@ -10,6 +10,7 @@ import ToasterProvider from "@/providers/ToasterProvider";
 import getSongsByUserId from "@/actions/getSongsByUserId";
 import Player from "@/components/Player";
 import QueueDrawer from "@/components/QueueDrawer";
+import getPlaylists from "@/actions/getPlaylists";
 
 const geistSans = Figtree({
   variable: "--font-geist-sans",
@@ -34,6 +35,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const userSongs = await getSongsByUserId();
+  const playlists = await getPlaylists();
 
   return (
     <html lang="en">
@@ -44,7 +46,9 @@ export default async function RootLayout({
         <SupabaseProvider>
           <UserProvider>
             <ModalProvider />
-            <Sidebar songs={userSongs}>{children}</Sidebar>
+            <Sidebar playlists={playlists} songs={userSongs}>
+              {children}
+            </Sidebar>
             <Player />
             <QueueDrawer />
           </UserProvider>

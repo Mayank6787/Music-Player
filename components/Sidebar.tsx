@@ -6,17 +6,19 @@ import { BiSearch } from "react-icons/bi";
 import { HiHome } from "react-icons/hi";
 import Box from "./Box";
 import SidebarItem from "./SidebarItem";
-import Library from "./Library";
 import { Song } from "@/types";
 import usePlayer from "@/hooks/usePlayer";
 import { twMerge } from "tailwind-merge";
+import { Playlist } from "@/types";
+import Library from "./Library";
 
 interface SidebarProps {
   children: React.ReactNode;
   songs: Song[];
+  playlists?: Playlist[];
 }
 
-const Sidebar: React.FC<SidebarProps> = ({ children, songs }) => {
+const Sidebar: React.FC<SidebarProps> = ({ children, songs, playlists=[], }) => {
   const pathname = usePathname();
   const player = usePlayer();
 
@@ -37,6 +39,8 @@ const Sidebar: React.FC<SidebarProps> = ({ children, songs }) => {
     ],
     [pathname]
   );
+
+  
   return (
     <div
       className={twMerge(
@@ -65,7 +69,7 @@ const Sidebar: React.FC<SidebarProps> = ({ children, songs }) => {
           </div>
         </Box>
         <Box className="overflow-y-auto h-full">
-          <Library songs={songs} />
+         <Library songs={songs} playlists={playlists} />
         </Box>
       </div>
 

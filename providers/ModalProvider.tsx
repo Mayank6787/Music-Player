@@ -1,7 +1,9 @@
 "use client";
 
+import AddToPlaylistModal from "@/components/AddToPlaylistModal";
 import AuthModal from "@/components/AuthModal";
 import Modal from "@/components/Modal";
+import PlaylistModal from "@/components/PlaylistModal";
 import UploadModal from "@/components/UploadModal";
 import { useEffect, useState } from "react";
 
@@ -20,6 +22,8 @@ const ModalProvider = () => {
     <>
       <AuthModal />
       <UploadModal />
+      <PlaylistModal />
+      <AddToPlaylistModal />
     </>
   );
 };

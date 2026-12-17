@@ -1,12 +1,15 @@
 "use client";
 
+import useAddToPlaylistModal from "@/hooks/useAddToPlaylistModal";
+import useAuthModal from "@/hooks/useAuthModal";
 import useLoadImage from "@/hooks/useLoadImage";
 import usePlayer from "@/hooks/usePlayer";
 import useQueue from "@/hooks/useQueue";
+import { useUser } from "@/hooks/useUser";
 import { Song } from "@/types";
 import Image from "next/image";
 import toast from "react-hot-toast";
-import { MdQueueMusic } from "react-icons/md";
+import { MdPlaylistAdd, MdQueueMusic } from "react-icons/md";
 import PlayButton from "./PlayButton";
 
 interface SongItemProps {
@@ -18,18 +21,29 @@ const SongItem: React.FC<SongItemProps> = ({ data, onClick }) => {
   const imagePath = useLoadImage(data);
   const player = usePlayer();
   const queue = useQueue();
+  const addToPlaylistModal = useAddToPlaylistModal();
+  const authModal = useAuthModal();
+  const { user } = useUser();
 
-const handleAddToQueue = (e: React.MouseEvent<HTMLButtonElement>) => {
-  e.stopPropagation();
+  const handleAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
+    if (!user) {
+      return authModal.onOpen();
+    }
+    addToPlaylistModal.onOpen(String(data.id));
+  };
 
-  if (!player.activeId) {
-    player.setId(String(data.id));
-    return;
-  }
+  const handleAddToQueue = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.stopPropagation();
 
-  queue.addToQueue(String(data.id));
-  toast.success("Added to queue");
-};
+    if (!player.activeId) {
+      player.setId(String(data.id));
+      return;
+    }
+
+    queue.addToQueue(String(data.id));
+    toast.success("Added to queue");
+  };
 
   return (
     <div
@@ -59,13 +73,41 @@ const handleAddToQueue = (e: React.MouseEvent<HTMLButtonElement>) => {
           alt={data.title || "Image"}
         />
       </div>
+
       <div className="flex flex-col items-start w-full pt-4 gap-y-1">
         <p className="font-semibold truncate w-full">{data.title}</p>
         <p className="text-neutral-400 text-sm pb-4 w-full truncate">
           By {data.author}
         </p>
       </div>
+
       <div className="absolute bottom-24 right-5 flex items-center gap-x-2">
+        <button
+          type="button"
+          onClick={handleAddClick}
+          title="Add to playlist"
+          aria-label={`Add ${data.title} to playlist`}
+          className="
+            opacity-0
+            group-hover:opacity-100
+            translate-y-1/4
+            group-hover:translate-y-0
+            transition
+            rounded-full
+            flex
+            items-center
+            justify-center
+            bg-neutral-900/90
+            text-neutral-200
+            hover:text-white
+            p-3
+            drop-shadow-md
+            hover:scale-110
+          "
+        >
+          <MdPlaylistAdd size={20} />
+        </button>
+
         <button
           type="button"
           onClick={handleAddToQueue}
@@ -91,6 +133,7 @@ const handleAddToQueue = (e: React.MouseEvent<HTMLButtonElement>) => {
         >
           <MdQueueMusic size={20} />
         </button>
+
         <PlayButton />
       </div>
     </div>
