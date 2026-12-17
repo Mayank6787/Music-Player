@@ -8,10 +8,8 @@ import { twMerge } from "tailwind-merge";
 import Button from "./Button";
 
 import useAuthModal from "@/hooks/useAuthModal";
-import { useSupabaseClient } from "@supabase/auth-helpers-react";
 import { useUser } from "@/hooks/useUser";
-import { FaUserAlt } from "react-icons/fa";
-import toast from "react-hot-toast";
+import AccountMenu from "./AccountMenu";
 
 interface HeaderProps {
   children: React.ReactNode;
@@ -21,27 +19,13 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({ children, className }) => {
   const authModal = useAuthModal();
   const router = useRouter();
-
-  const supabaseClient = useSupabaseClient();
-  const { user } = useUser();
-
-  const handleLogout = async () => {
-    const { error } = await supabaseClient.auth.signOut();
-
-    router.refresh();
-
-    if (error) {
-      toast.error(error.message);
-    } else {
-      toast.success("Logged out!");
-    }
-  };
+  const { user, isLoading } = useUser();
 
   return (
     <div
       className={twMerge(
         `h-fit bg-gradient-to-b from-emerald-800 p-6`,
-        className
+        className,
       )}
     >
       <div className="w-full mb-4 flex items-center justify-between">
@@ -84,19 +68,10 @@ const Header: React.FC<HeaderProps> = ({ children, className }) => {
         </div>
 
         <div className="flex justify-between items-center gap-x-4">
-          {user ? (
-            <div className="flex gap-x-3 items-center">
-              <Button onClick={handleLogout} className="bg-white px-6 py-2">
-                Logout
-              </Button>
-              <Button
-                onClick={() => router.push("/liked")}
-                className="bg-white px-3 py-3"
-                aria-label="Profile and liked songs"
-              >
-                <FaUserAlt />
-              </Button>
-            </div>
+          {isLoading ? (
+            <div className="h-9 w-9 rounded-full bg-neutral-800/70 animate-pulse" />
+          ) : user ? (
+            <AccountMenu />
           ) : (
             <>
               <div>
