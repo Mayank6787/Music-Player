@@ -3,11 +3,12 @@
 import usePlayer from "@/hooks/usePlayer";
 import useQueue from "@/hooks/useQueue";
 import { Song } from "@/types";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AiFillStepBackward, AiFillStepForward } from "react-icons/ai";
 import { BsPauseFill, BsPlayFill } from "react-icons/bs";
 import { HiSpeakerWave, HiSpeakerXMark } from "react-icons/hi2";
 import { MdQueueMusic } from "react-icons/md";
+import { RiRepeat2Line } from "react-icons/ri";
 import useSound from "use-sound";
 import LikeButton from "./LikeButton";
 import MediaItem from "./MediaItem";
@@ -18,16 +19,38 @@ interface PlayerContentProps {
   songUrl: string;
 }
 
+const MAX_LOOPS = 3;
+
 const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
   const player = usePlayer();
   const [volume, setVolume] = useState(1);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [loopCount, setLoopCount] = useState(0);
+
+  const remainingLoopsRef = useRef(0);
+  const isLoopingNextRef = useRef(false);
+  const loopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const soundRef = useRef<ReturnType<typeof useSound>[1]["sound"]>(null);
+  const playRef = useRef<ReturnType<typeof useSound>[0] | null>(null);
 
   const queue = useQueue();
 
   const Icon = isPlaying ? BsPauseFill : BsPlayFill;
   const VolumeIcon = volume === 0 ? HiSpeakerXMark : HiSpeakerWave;
+
+  const syncLoopCount = (nextCount: number) => {
+    remainingLoopsRef.current = nextCount;
+    setLoopCount(nextCount);
+  };
+
+  const handleToggleLoop = () => {
+    if (loopCount >= MAX_LOOPS) {
+      syncLoopCount(0);
+      return;
+    }
+    syncLoopCount(loopCount + 1);
+  };
 
   const toggleQueue = () => {
     if (queue.isQueueOpen) {
@@ -77,23 +100,69 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
 
   const [play, { pause, sound, duration }] = useSound(songUrl, {
     volume,
-    onplay: () => setIsPlaying(true),
+    onplay: () => {
+      isLoopingNextRef.current = false;
+      setIsPlaying(true);
+    },
     onend: () => {
       setIsPlaying(false);
+
+      if (remainingLoopsRef.current > 0) {
+        const nextRemaining = remainingLoopsRef.current - 1;
+        syncLoopCount(nextRemaining);
+        setCurrentTime(0);
+        isLoopingNextRef.current = true;
+
+        if (loopTimeoutRef.current) {
+          clearTimeout(loopTimeoutRef.current);
+        }
+
+        loopTimeoutRef.current = setTimeout(() => {
+          const activeSound = soundRef.current;
+          if (!activeSound) return;
+          activeSound.stop();
+          activeSound.seek(0);
+          playRef.current?.();
+        }, 60);
+        return;
+      }
+
       onPlayNext();
     },
-    onpause: () => setIsPlaying(false),
+    onpause: () => {
+      if (!isLoopingNextRef.current) {
+        setIsPlaying(false);
+      }
+    },
     format: ["mp3"],
   });
 
+  soundRef.current = sound;
+  playRef.current = play;
+
   const totalSeconds = duration ? duration / 1000 : 0;
 
+  // Reset loop & progress ONLY when switching songs/URLs
   useEffect(() => {
     setCurrentTime(0);
-    sound?.play();
+    syncLoopCount(0);
+    isLoopingNextRef.current = false;
 
     return () => {
-      sound?.unload();
+      if (loopTimeoutRef.current) {
+        clearTimeout(loopTimeoutRef.current);
+      }
+    };
+  }, [song.id, songUrl]);
+
+  // Single sound lifecycle effect
+  useEffect(() => {
+    if (!sound) return;
+
+    sound.play();
+
+    return () => {
+      sound.unload();
     };
   }, [sound]);
 
@@ -133,6 +202,8 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
     const rem = Math.floor(secs % 60);
     return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
   };
+
+  const isLoopActive = loopCount > 0;
 
   return (
     <div className="flex flex-col justify-between h-full w-full">
@@ -193,7 +264,31 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
         </div>
 
         <div className="hidden md:flex w-full justify-end">
-          <div className="flex items-center gap-x-2 w-[150px]">
+          <div className="flex items-center gap-x-2.5 w-[180px]">
+            {/* Loop button with count centered inside the icon */}
+            <button
+              type="button"
+              onClick={handleToggleLoop}
+              title={
+                isLoopActive
+                  ? `Looping (${loopCount} replay${loopCount > 1 ? "s" : ""} left)`
+                  : "Loop song (up to 3 times)"
+              }
+              aria-label="Loop song"
+              className={`relative flex items-center justify-center shrink-0 transition ${
+                isLoopActive
+                  ? "text-green-500"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <RiRepeat2Line size={24} />
+              {isLoopActive && (
+                <span className="pointer-events-none text-[9px] font-extrabold leading-none text-green-400 bg-black/90 px-0.5 rounded-full absolute">
+                  {loopCount}
+                </span>
+              )}
+            </button>
+
             <button
               type="button"
               onClick={toggleQueue}
@@ -212,6 +307,7 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
                 </span>
               )}
             </button>
+
             <VolumeIcon
               onClick={toggleMute}
               className="cursor-pointer text-white shrink-0"
