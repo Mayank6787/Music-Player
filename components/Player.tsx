@@ -9,14 +9,20 @@ const Player = () => {
   const player = usePlayer();
   const { song } = useGetSongsById(player.activeId);
 
-  const songUrl = useLoadSongUrl(song!);
+  const resolvedSong =
+    song ||
+    player.activeSong ||
+    (player.activeId ? player.songMap[String(player.activeId)] : undefined);
 
-  if (!song || !songUrl || !player.activeId) {
+  const songUrl = useLoadSongUrl(resolvedSong);
+
+  if (!resolvedSong || !songUrl || !player.activeId) {
     return null;
   }
+
   return (
-    <div className="fixed bottom-0 bg-black w-full py-2 h-[80px] px-4">
-      <PlayerContent key={songUrl} song={song} songUrl={songUrl} />
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-black h-[96px] flex flex-col overflow-hidden">
+      <PlayerContent key={songUrl} song={resolvedSong} songUrl={songUrl} />
     </div>
   );
 };

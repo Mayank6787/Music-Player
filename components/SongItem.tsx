@@ -25,29 +25,35 @@ const SongItem: React.FC<SongItemProps> = ({ data, onClick }) => {
   const authModal = useAuthModal();
   const { user } = useUser();
 
+  const isExternalSong = data.user_id === "api-catalog";
+  const songId = String(data.id);
+
   const handleAddClick = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
     if (!user) {
       return authModal.onOpen();
     }
-    addToPlaylistModal.onOpen(String(data.id));
+    addToPlaylistModal.onOpen(songId);
   };
 
   const handleAddToQueue = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
 
+    player.registerSongs([data]);
+
     if (!player.activeId) {
-      player.setId(String(data.id));
+      player.setActiveSong(data);
+      player.setId(songId);
       return;
     }
 
-    queue.addToQueue(String(data.id));
+    queue.addToQueue(songId);
     toast.success("Added to queue");
   };
 
   return (
     <div
-      onClick={() => onClick(data.id)}
+      onClick={() => onClick(songId)}
       className="
         relative
         group
@@ -82,31 +88,33 @@ const SongItem: React.FC<SongItemProps> = ({ data, onClick }) => {
       </div>
 
       <div className="absolute bottom-24 right-5 flex items-center gap-x-2">
-        <button
-          type="button"
-          onClick={handleAddClick}
-          title="Add to playlist"
-          aria-label={`Add ${data.title} to playlist`}
-          className="
-            opacity-0
-            group-hover:opacity-100
-            translate-y-1/4
-            group-hover:translate-y-0
-            transition
-            rounded-full
-            flex
-            items-center
-            justify-center
-            bg-neutral-900/90
-            text-neutral-200
-            hover:text-white
-            p-3
-            drop-shadow-md
-            hover:scale-110
-          "
-        >
-          <MdPlaylistAdd size={20} />
-        </button>
+        {!isExternalSong && (
+          <button
+            type="button"
+            onClick={handleAddClick}
+            title="Add to playlist"
+            aria-label={`Add ${data.title} to playlist`}
+            className="
+              opacity-0
+              group-hover:opacity-100
+              translate-y-1/4
+              group-hover:translate-y-0
+              transition
+              rounded-full
+              flex
+              items-center
+              justify-center
+              bg-neutral-900/90
+              text-neutral-200
+              hover:text-white
+              p-3
+              drop-shadow-md
+              hover:scale-110
+            "
+          >
+            <MdPlaylistAdd size={20} />
+          </button>
+        )}
 
         <button
           type="button"

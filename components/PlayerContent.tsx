@@ -1,17 +1,17 @@
 "use client";
 
-import { Song } from "@/types";
-import MediaItem from "./MediaItem";
-import LikeButton from "./LikeButton";
-import { BsPauseFill, BsPlayFill } from "react-icons/bs";
-import { AiFillStepBackward, AiFillStepForward } from "react-icons/ai";
-import { HiSpeakerWave, HiSpeakerXMark } from "react-icons/hi2";
-import Slider from "./Slider";
 import usePlayer from "@/hooks/usePlayer";
-import { useEffect, useState } from "react";
-import useSound from "use-sound";
 import useQueue from "@/hooks/useQueue";
+import { Song } from "@/types";
+import { useEffect, useState } from "react";
+import { AiFillStepBackward, AiFillStepForward } from "react-icons/ai";
+import { BsPauseFill, BsPlayFill } from "react-icons/bs";
+import { HiSpeakerWave, HiSpeakerXMark } from "react-icons/hi2";
 import { MdQueueMusic } from "react-icons/md";
+import useSound from "use-sound";
+import LikeButton from "./LikeButton";
+import MediaItem from "./MediaItem";
+import Slider from "./Slider";
 
 interface PlayerContentProps {
   song: Song;
@@ -46,14 +46,16 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
       return;
     }
 
-    const currentIndex = player.ids.findIndex((id) => id === player.activeId);
+    const currentIndex = player.ids.findIndex(
+      (id) => String(id) === String(player.activeId),
+    );
     const nextSong = player.ids[currentIndex + 1];
 
     if (!nextSong) {
-      return player.setId(player.ids[0]);
+      return player.setId(String(player.ids[0]));
     }
 
-    player.setId(nextSong);
+    player.setId(String(nextSong));
   };
 
   const onPlayPrevious = () => {
@@ -61,14 +63,16 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
       return;
     }
 
-    const currentIndex = player.ids.findIndex((id) => id === player.activeId);
+    const currentIndex = player.ids.findIndex(
+      (id) => String(id) === String(player.activeId),
+    );
     const previousSong = player.ids[currentIndex - 1];
 
     if (!previousSong) {
-      return player.setId(player.ids[player.ids.length - 1]);
+      return player.setId(String(player.ids[player.ids.length - 1]));
     }
 
-    player.setId(previousSong);
+    player.setId(String(previousSong));
   };
 
   const [play, { pause, sound, duration }] = useSound(songUrl, {
@@ -85,6 +89,7 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
   const totalSeconds = duration ? duration / 1000 : 0;
 
   useEffect(() => {
+    setCurrentTime(0);
     sound?.play();
 
     return () => {
@@ -129,87 +134,96 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
     return `${mins}:${rem < 10 ? "0" : ""}${rem}`;
   };
 
-
-return (
-    <div className="grid grid-cols-2 md:grid-cols-3 h-full">
-      <div className="flex w-full justify-start">
-        <div className="flex items-center gap-x-4">
-          <MediaItem data={song} />
-          <LikeButton songId={song.id} />
+  return (
+    <div className="flex flex-col justify-between h-full w-full">
+      {/* Top-edge full-width scrubber + single timestamp row */}
+      <div className="w-full shrink-0">
+        <Slider
+          value={currentTime}
+          max={totalSeconds || 1}
+          step={0.1}
+          onChange={handleSeek}
+          className="h-3"
+          trackClassName="h-[3px] rounded-none"
+          rangeClassName="bg-green-500"
+        />
+        <div className="flex items-center justify-between px-4 pt-0.5 text-[10px] text-neutral-400 tabular-nums leading-none">
+          <span>{formatTime(currentTime)}</span>
+          <span>{formatTime(totalSeconds)}</span>
         </div>
       </div>
 
-      <div className="flex md:hidden col-auto w-full justify-end items-center">
-        <div
-          onClick={handlePlay}
-          className="h-10 w-10 flex items-center justify-center rounded-full bg-white p-1 cursor-pointer"
-        >
-          <Icon size={30} className="text-black" />
+      {/* Main controls row */}
+      <div className="grid grid-cols-2 md:grid-cols-3 items-center flex-1 px-4 pb-2">
+        <div className="flex w-full justify-start items-center overflow-hidden">
+          <div className="flex items-center gap-x-3 overflow-hidden">
+            <div className="overflow-hidden [&>div]:p-1">
+              <MediaItem data={song} />
+            </div>
+            <LikeButton songId={String(song.id)} />
+          </div>
         </div>
-      </div>
 
-      <div className="hidden h-full md:flex flex-col justify-center items-center w-full max-w-[722px] gap-y-1.5">
-        <div className="flex items-center justify-center gap-x-7">
+        <div className="flex md:hidden col-auto w-full justify-end items-center">
+          <div
+            onClick={handlePlay}
+            className="h-10 w-10 flex items-center justify-center rounded-full bg-white p-1 cursor-pointer"
+          >
+            <Icon size={24} className="text-black" />
+          </div>
+        </div>
+
+        <div className="hidden md:flex justify-center items-center w-full gap-x-7">
           <AiFillStepBackward
             onClick={onPlayPrevious}
-            size={30}
+            size={26}
             className="text-neutral-400 cursor-pointer hover:text-white transition"
           />
           <div
             onClick={handlePlay}
-            className="flex items-center justify-center h-10 w-10 cursor-pointer rounded-full bg-white p-1"
+            className="flex items-center justify-center h-9 w-9 cursor-pointer rounded-full bg-white p-1 hover:scale-105 transition"
           >
-            <Icon size={30} className="text-black" />
+            <Icon size={22} className="text-black" />
           </div>
           <AiFillStepForward
             onClick={onPlayNext}
-            size={30}
+            size={26}
             className="text-neutral-400 cursor-pointer hover:text-white transition"
           />
         </div>
 
-        <div className="flex items-center gap-x-2 w-full px-2">
-          <span className="text-[11px] text-neutral-400 w-9 text-right tabular-nums">
-            {formatTime(currentTime)}
-          </span>
-          <Slider
-            value={currentTime}
-            max={totalSeconds || 1}
-            step={0.1}
-            onChange={handleSeek}
-          />
-          <span className="text-[11px] text-neutral-400 w-9 tabular-nums">
-            {formatTime(totalSeconds)}
-          </span>
-        </div>
-      </div>
-
-      <div className="hidden md:flex w-full justify-end pr-2">
-        <div className="flex items-center gap-x-2 w-[150px]">
-          <button
-            type="button"
-            onClick={toggleQueue}
-            title="Queue"
-            aria-label="Toggle queue"
-            className={`relative shrink-0 transition ${
-              queue.isQueueOpen
-                ? "text-green-500"
-                : "text-neutral-400 hover:text-white"
-            }`}
-          >
-            <MdQueueMusic size={22} />
-            {queue.queue.length > 0 && (
-              <span className="absolute -top-1 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-green-500 text-black text-[10px] font-bold flex items-center justify-center">
-                {queue.queue.length}
-              </span>
-            )}
-          </button>
-          <VolumeIcon
-            onClick={toggleMute}
-            className="cursor-pointer text-white shrink-0"
-            size={27}
-          />
-          <Slider value={volume} onChange={(value) => setVolume(value)} />
+        <div className="hidden md:flex w-full justify-end">
+          <div className="flex items-center gap-x-2 w-[150px]">
+            <button
+              type="button"
+              onClick={toggleQueue}
+              title="Queue"
+              aria-label="Toggle queue"
+              className={`relative shrink-0 transition ${
+                queue.isQueueOpen
+                  ? "text-green-500"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <MdQueueMusic size={22} />
+              {queue.queue.length > 0 && (
+                <span className="absolute -top-1 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-green-500 text-black text-[10px] font-bold flex items-center justify-center">
+                  {queue.queue.length}
+                </span>
+              )}
+            </button>
+            <VolumeIcon
+              onClick={toggleMute}
+              className="cursor-pointer text-white shrink-0"
+              size={24}
+            />
+            <Slider
+              value={volume}
+              onChange={(value) => setVolume(value)}
+              className="h-5"
+              trackClassName="h-[3px]"
+            />
+          </div>
         </div>
       </div>
     </div>

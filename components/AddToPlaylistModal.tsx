@@ -22,8 +22,12 @@ const AddToPlaylistModal = () => {
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
+  const isExternalSong = String(addToPlaylistModal.songId || "").startsWith(
+    "api-"
+  );
+
   useEffect(() => {
-    if (!addToPlaylistModal.isOpen || !user) return;
+    if (!addToPlaylistModal.isOpen || !user || isExternalSong) return;
 
     let active = true;
     setIsLoading(true);
@@ -46,10 +50,17 @@ const AddToPlaylistModal = () => {
     return () => {
       active = false;
     };
-  }, [addToPlaylistModal.isOpen, user, supabaseClient]);
+  }, [addToPlaylistModal.isOpen, user, supabaseClient, isExternalSong]);
 
   const handleSelectPlaylist = async (playlistId: string) => {
     if (!user || !addToPlaylistModal.songId) return;
+
+    if (isExternalSong) {
+      toast.error(
+        "Latest Songs previews can't be saved to playlists yet—only uploaded tracks can."
+      );
+      return;
+    }
 
     const { error } = await supabaseClient.from("playlist_songs").insert({
       playlist_id: playlistId,
@@ -83,7 +94,17 @@ const AddToPlaylistModal = () => {
       isOpen={addToPlaylistModal.isOpen}
       onChange={onChange}
     >
-      {isLoading ? (
+      {isExternalSong ? (
+        <div className="flex flex-col gap-y-3">
+          <p className="text-sm text-neutral-300">
+            Latest Songs previews can&apos;t be saved to playlists yet—only
+            uploaded tracks in your library can be added.
+          </p>
+          <Button type="button" onClick={() => addToPlaylistModal.onClose()}>
+            Got it
+          </Button>
+        </div>
+      ) : isLoading ? (
         <p className="text-sm text-neutral-400">Loading playlists...</p>
       ) : playlists.length === 0 ? (
         <div className="flex flex-col gap-y-3">

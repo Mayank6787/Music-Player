@@ -7,6 +7,10 @@ const useLoadImage = (song:Song) =>{
   if(!song){
     return null; 
   }
+  // In useLoadImage.ts:
+if (!song?.image_path) return null;
+if (song.image_path.startsWith("http")) return song.image_path;
+// ...existing supabaseClient.storage.from("images").getPublicUrl(...)
 
   const {data:ImageData} = supabaseClient.storage.from('images').getPublicUrl(song.image_path); 
 

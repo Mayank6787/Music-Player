@@ -21,8 +21,11 @@ const LikeButton: React.FC<LikeButtonProps> = ({ songId }) => {
 
   const [isLiked, setIsLiked] = useState(false);
 
+  const isExternalSong = String(songId).startsWith("api-");
+
   useEffect(() => {
-    if (!user?.id) {
+    if (!user?.id || !songId || isExternalSong) {
+      setIsLiked(false);
       return;
     }
 
@@ -36,11 +39,17 @@ const LikeButton: React.FC<LikeButtonProps> = ({ songId }) => {
 
       if (!error && data) {
         setIsLiked(true);
+      } else {
+        setIsLiked(false);
       }
     };
 
     fetchData();
-  }, [songId, supabaseClient, user?.id]);
+  }, [songId, supabaseClient, user?.id, isExternalSong]);
+
+  if (isExternalSong) {
+    return null;
+  }
 
   const Icon = isLiked ? AiFillHeart : AiOutlineHeart;
 
@@ -77,6 +86,7 @@ const LikeButton: React.FC<LikeButtonProps> = ({ songId }) => {
 
     router.refresh();
   };
+
   return (
     <button onClick={handleLike} className="hover:opacity-75 transition">
       <Icon color={isLiked ? "#22c55e" : "white"} size={25} />

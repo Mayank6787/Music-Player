@@ -1,12 +1,10 @@
+import useAuthModal from "@/hooks/useAuthModal";
+import usePlayer from "@/hooks/usePlayer";
+import { useUser } from "@/hooks/useUser";
 import { Song } from "@/types";
-import usePlayer from "./usePlayer";
-import { useActionState } from "react";
-import useAuthModal from "./useAuthModal";
-import { useUser } from "./useUser";
 
-const useOnPlay = (song: Song[]) => {
+const useOnPlay = (songs: Song[]) => {
   const player = usePlayer();
-
   const authModal = useAuthModal();
   const { user } = useUser();
 
@@ -15,11 +13,18 @@ const useOnPlay = (song: Song[]) => {
       return authModal.onOpen();
     }
 
-    player.setId(id);
-    player.setIds(song.map((song) => song.id));
-  }
+    const stringId = String(id);
+    player.registerSongs(songs);
+    player.setIds(songs.map((song) => String(song.id)));
+    player.setId(stringId);
+
+    const clickedSong = songs.find((song) => String(song.id) === stringId);
+    if (clickedSong) {
+      player.setActiveSong(clickedSong);
+    }
+  };
 
   return onPlay;
-}
+};
 
 export default useOnPlay;

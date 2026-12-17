@@ -16,14 +16,17 @@ const QueueSongRow = ({
   onClickRow: () => void;
   onRemove?: () => void;
 }) => {
+  const player = usePlayer();
   const { song } = useGetSongById(id);
 
-  if (!song) return null;
+  const resolvedSong = song || player.songMap[String(id)];
+
+  if (!resolvedSong) return null;
 
   return (
     <div className="flex items-center justify-between gap-x-2 pr-2 group rounded-md hover:bg-neutral-800/50">
       <div className="flex-1 overflow-hidden">
-        <MediaItem data={song} onClick={onClickRow} />
+        <MediaItem data={resolvedSong} onClick={onClickRow} />
       </div>
       {onRemove && (
         <button
@@ -46,7 +49,12 @@ const QueueSongRow = ({
 const QueueDrawer = () => {
   const queue = useQueue();
   const player = usePlayer();
-  const { song: currentSong } = useGetSongById(player.activeId);
+  const { song } = useGetSongById(player.activeId);
+
+  const currentSong =
+    song ||
+    player.activeSong ||
+    (player.activeId ? player.songMap[String(player.activeId)] : undefined);
 
   if (!queue.isQueueOpen) return null;
 
@@ -126,7 +134,7 @@ const QueueDrawer = () => {
               {queue.queue.map((songId, index) => (
                 <QueueSongRow
                   key={`${songId}-${index}`}
-                  id={songId}
+                  id={String(songId)}
                   onClickRow={() => {
                     queue.removeFromQueueAt(index);
                     player.setId(String(songId));
