@@ -7,7 +7,8 @@ import { cookies } from "next/headers";
 const getSongsByUserId = async (): Promise<Song[]> => {
   const cookieStore = await cookies();
   const supabase = createServerComponentClient({
-    cookies: cookies as unknown as () => ReturnType<typeof cookies>,
+    // @ts-expect-error - Supabase auth-helpers expects the Next 14 sync cookies type
+    cookies: () => cookieStore,
   });
 
   const {

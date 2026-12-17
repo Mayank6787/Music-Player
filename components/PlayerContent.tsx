@@ -10,6 +10,8 @@ import Slider from "./Slider";
 import usePlayer from "@/hooks/usePlayer";
 import { useEffect, useState } from "react";
 import useSound from "use-sound";
+import useQueue from "@/hooks/useQueue";
+import { MdQueueMusic } from "react-icons/md";
 
 interface PlayerContentProps {
   song: Song;
@@ -24,13 +26,28 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
   const Icon = isPlaying ? BsPauseFill : BsPlayFill;
   const VolumeIcon = volume === 0 ? HiSpeakerXMark : HiSpeakerWave;
 
+  const queue = useQueue();
+
+  const toggleQueue = () => {
+    if (queue.isQueueOpen) {
+      queue.onCloseQueue();
+    } else {
+      queue.onOpenQueue();
+    }
+  };
+
   const onPlayNext = () => {
-    if (player.ids.length === 0) {
+    if (player.ids.length === 0) return;
+
+    const queuedSongId = useQueue.getState().shiftQueue();
+    if (queuedSongId) {
+      player.setId(queuedSongId);
       return;
     }
 
     const currentIndex = player.ids.findIndex((id) => id === player.activeId);
     const nextSong = player.ids[currentIndex + 1];
+
     if (!nextSong) {
       return player.setId(player.ids[0]);
     }
@@ -122,6 +139,22 @@ const PlayerContent: React.FC<PlayerContentProps> = ({ song, songUrl }) => {
 
       <div className="hidden md:flex w-full justify-end pr-2">
         <div className="flex items-center gap-x-2 w-[120px]">
+          <button
+            type="button"
+            onClick={toggleQueue}
+            title="Queue"
+            aria-label="Toggle queue"
+            className={`relative transition ${
+              queue.isQueueOpen ? "text-green-500" : "text-neutral-400 hover:text-white"
+            }`}
+          >
+            <MdQueueMusic size={22} />
+            {queue.queue.length > 0 && (
+              <span className="absolute -top-1 -right-1.5 h-4 min-w-[16px] px-1 rounded-full bg-green-500 text-black text-[10px] font-bold flex items-center justify-center">
+                {queue.queue.length}
+              </span>
+            )}
+          </button>
           <VolumeIcon
             onClick={toggleMute}
             className="cursor-pointer text-white"

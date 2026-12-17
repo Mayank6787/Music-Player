@@ -1,12 +1,13 @@
-"use server";
-
 import { Song } from "@/types";
 import { createServerComponentClient } from "@supabase/auth-helpers-nextjs";
 import { cookies } from "next/headers";
 
 const getSongs = async (): Promise<Song[]> => {
+  const cookieStore = await cookies();
+
   const supabase = createServerComponentClient({
-    cookies: cookies as unknown as () => ReturnType<typeof cookies>,
+    // @ts-expect-error - Supabase auth-helpers expects the Next 14 sync cookies type
+    cookies: () => cookieStore,
   });
 
   const { data, error } = await supabase
@@ -15,8 +16,7 @@ const getSongs = async (): Promise<Song[]> => {
     .order("created_at", { ascending: false });
 
   if (error) {
-    console.error("getSongs error:", error.message);
-    return [];
+    console.log(error.message);
   }
 
   return (data as Song[]) || [];
